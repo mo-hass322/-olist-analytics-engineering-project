@@ -42,5 +42,7 @@ models:
     marts: 
       +materialized: table
       +schema: marts 
-
+    monitoring:
+      +materialized: table
+      +schema: monitoring
      
