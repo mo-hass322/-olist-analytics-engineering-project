@@ -1,0 +1,60 @@
+table customer_person
+	lineageTag: aed0199d-fecf-4a71-a1d9-cbd1b592893d
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: 5408aba6-c671-447a-b7fb-f6fcc3117bac
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column 'Customer Orders'
+		dataType: int64
+		lineageTag: a1633f9f-3d0d-4751-a074-654181d11216
+		summarizeBy: none
+		sourceColumn: Customer Orders
+
+	column 'Customer Monetary'
+		dataType: double
+		lineageTag: d7766855-59d8-49a4-b1a9-20b3cc092d66
+		summarizeBy: none
+		sourceColumn: Customer Monetary
+
+	column 'First Purchase Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: c01411d0-53c4-42da-8591-7de33e7b622a
+		summarizeBy: none
+		sourceColumn: First Purchase Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Last Purchase Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5f196344-08d6-43c8-8c27-ac9fb3a9f75e
+		summarizeBy: none
+		sourceColumn: Last Purchase Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Customer Type'
+		dataType: string
+		lineageTag: 5d47401c-f32d-4555-a95a-643bab6523b8
+		summarizeBy: none
+		sourceColumn: Customer Type
+
+	column 'RFM Segment'
+		dataType: string
+		lineageTag: 8e4bceec-193e-453f-89a5-d5f17cb01aff
+		summarizeBy: none
+		sourceColumn: RFM Segment
+
+	partition customer_person = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "WITH v AS (SELECT c.customer_unique_id u, o.order_key k, o.order_purchase_date d, s.price p FROM " & MartSchema & ".sales_fact s JOIN " & MartSchema & ".dim_orders o USING (order_key) JOIN " & MartSchema & ".dim_customer c ON o.customer_key = c.customer_key WHERE o.order_status NOT IN ('canceled','unavailable')), a AS (SELECT u, COUNT(DISTINCT k) n, SUM(p)::DOUBLE m, MIN(d) f, MAX(d) l FROM v GROUP BY u), q AS (SELECT quantile_cont(m, 0.6) m4 FROM a), s AS (SELECT a.*, date_diff('day', l, (SELECT MAX(d) FROM v)) rd, (m > (SELECT m4 FROM q)) hi FROM a) SELECT p.customer_unique_id, s.n AS ""Customer Orders"", s.m AS ""Customer Monetary"", s.f::DATE AS ""First Purchase Date"", s.l::DATE AS ""Last Purchase Date"", CASE WHEN s.n IS NULL THEN 'No valid purchase' WHEN s.n >= 2 THEN 'Repeat' ELSE 'One-time' END AS ""Customer Type"", CASE WHEN s.n IS NULL THEN 'No valid purchase' WHEN s.n>=2 AND s.rd<=180 AND s.hi THEN 'Champions' WHEN s.n>=2 THEN 'Loyal' WHEN s.rd<=180 AND s.hi THEN 'High-value recent' WHEN s.rd<=180 THEN 'Recent' WHEN s.rd>270 AND s.hi THEN 'High-value lapsing' WHEN s.rd>270 THEN 'Hibernating' ELSE 'Needs nurturing' END AS ""RFM Segment"" FROM (SELECT DISTINCT customer_unique_id FROM " & MartSchema & ".dim_customer) p LEFT JOIN s ON s.u = p.customer_unique_id"),
+				    Typed = Table.TransformColumnTypes(Source, {{"customer_unique_id", type text}, {"Customer Orders", Int64.Type}, {"Customer Monetary", type number}, {"First Purchase Date", type date}, {"Last Purchase Date", type date}, {"Customer Type", type text}, {"RFM Segment", type text}})
+				in
+				    Typed
+

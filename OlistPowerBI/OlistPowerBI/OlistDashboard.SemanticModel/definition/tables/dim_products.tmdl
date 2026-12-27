@@ -1,0 +1,37 @@
+table dim_products
+	lineageTag: fd6b4c4c-aad2-4dfb-b3be-5b4776bd066c
+
+	column product_key
+		dataType: int64
+		isHidden
+		lineageTag: dfde3a3c-380b-48aa-a5c0-a9c5a1f7ae5d
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column product_id
+		dataType: string
+		lineageTag: 8a9ad26c-e0ef-489a-8bf8-254a9cd6eaae
+		summarizeBy: none
+		sourceColumn: product_id
+
+	column Category
+		dataType: string
+		lineageTag: 3c9c9266-5e65-47c8-aa65-4abd39faca56
+		summarizeBy: none
+		sourceColumn: Category
+
+	column 'Product Label'
+		dataType: string
+		lineageTag: 46913820-3318-4f01-8f73-23bfe3eab26a
+		summarizeBy: none
+		sourceColumn: Product Label
+
+	partition dim_products = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT product_key, product_id, COALESCE(product_category_name_english,'Unknown') AS ""Category"", COALESCE(product_category_name_english,'Unknown') || ' · ' || left(product_id,8) AS ""Product Label"" FROM " & MartSchema & ".dim_products"),
+				    Typed = Table.TransformColumnTypes(Source, {{"product_key", Int64.Type}, {"product_id", type text}, {"Category", type text}, {"Product Label", type text}})
+				in
+				    Typed
+

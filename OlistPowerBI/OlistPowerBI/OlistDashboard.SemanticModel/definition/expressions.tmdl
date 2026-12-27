@@ -1,0 +1,10 @@
+expression DatabasePath = "D:\oilst_data_warehouse\my_warehouse\dev.duckdb" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: af706fb2-47bc-44c7-9a25-6c0eb93f1be5
+
+	annotation PBI_ResultType = Text
+
+expression MartSchema = "main_marts" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: e957021e-71b7-419d-8548-6886cd4bde69
+
+	annotation PBI_ResultType = Text
+

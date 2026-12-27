@@ -1,0 +1,50 @@
+table dim_sellers
+	lineageTag: d635217a-f251-40fb-b8b2-6913a3667cf3
+
+	column seller_key
+		dataType: int64
+		isHidden
+		lineageTag: 18561b9a-ece7-4206-97c6-65969826557d
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column seller_id
+		dataType: string
+		lineageTag: 949e156a-136c-45ca-8ea0-534ba121d72f
+		summarizeBy: none
+		sourceColumn: seller_id
+
+	column seller_city
+		dataType: string
+		lineageTag: 3ba7d812-2359-4304-8f03-829689f1ad94
+		summarizeBy: none
+		sourceColumn: seller_city
+
+	column seller_state
+		dataType: string
+		lineageTag: 88c12230-5002-47ab-b2e0-5aa1c4b30e1f
+		summarizeBy: none
+		sourceColumn: seller_state
+
+	column 'State Location'
+		dataType: string
+		lineageTag: 3b998c47-ec77-489e-b4d7-1177807ed4aa
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State Location
+
+	column 'Seller Label'
+		dataType: string
+		lineageTag: 0e3e47d3-3c69-4bf8-80db-7bcf8e87fbc4
+		summarizeBy: none
+		sourceColumn: Seller Label
+
+	partition dim_sellers = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT seller_key, seller_id, seller_city, seller_state, CASE seller_state WHEN 'AC' THEN 'Acre' WHEN 'AL' THEN 'Alagoas' WHEN 'AP' THEN 'Amapá' WHEN 'AM' THEN 'Amazonas' WHEN 'BA' THEN 'Bahia' WHEN 'CE' THEN 'Ceará' WHEN 'DF' THEN 'Distrito Federal' WHEN 'ES' THEN 'Espírito Santo' WHEN 'GO' THEN 'Goiás' WHEN 'MA' THEN 'Maranhão' WHEN 'MT' THEN 'Mato Grosso' WHEN 'MS' THEN 'Mato Grosso do Sul' WHEN 'MG' THEN 'Minas Gerais' WHEN 'PA' THEN 'Pará' WHEN 'PB' THEN 'Paraíba' WHEN 'PR' THEN 'Paraná' WHEN 'PE' THEN 'Pernambuco' WHEN 'PI' THEN 'Piauí' WHEN 'RJ' THEN 'Rio de Janeiro' WHEN 'RN' THEN 'Rio Grande do Norte' WHEN 'RS' THEN 'Rio Grande do Sul' WHEN 'RO' THEN 'Rondônia' WHEN 'RR' THEN 'Roraima' WHEN 'SC' THEN 'Santa Catarina' WHEN 'SP' THEN 'São Paulo' WHEN 'SE' THEN 'Sergipe' WHEN 'TO' THEN 'Tocantins' ELSE seller_state END || ', Brazil' AS ""State Location"", 'Seller ' || left(seller_id,8) || ' (' || seller_state || ')' AS ""Seller Label"" FROM " & MartSchema & ".dim_sellers"),
+				    Typed = Table.TransformColumnTypes(Source, {{"seller_key", Int64.Type}, {"seller_id", type text}, {"seller_city", type text}, {"seller_state", type text}, {"State Location", type text}, {"Seller Label", type text}})
+				in
+				    Typed
+

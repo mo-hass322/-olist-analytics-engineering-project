@@ -1,0 +1,68 @@
+table dim_customer
+	lineageTag: bee507d2-aa81-4afc-8c7d-9ae8effd31b1
+
+	column customer_key
+		dataType: int64
+		isHidden
+		lineageTag: fde83e85-11dd-493e-80c6-ed839aadc424
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column customer_id
+		dataType: string
+		lineageTag: 04bfb115-cf22-4961-9690-593003805c22
+		summarizeBy: none
+		sourceColumn: customer_id
+
+	column customer_unique_id
+		dataType: string
+		lineageTag: dfbbab60-5df2-4c1f-ae35-2da783b98591
+		summarizeBy: none
+		sourceColumn: customer_unique_id
+
+	column customer_city
+		dataType: string
+		lineageTag: ee11bd59-dd42-4208-93ea-60869f56e09d
+		summarizeBy: none
+		sourceColumn: customer_city
+
+	column customer_state
+		dataType: string
+		lineageTag: 51506923-b105-4a63-ad0d-7729e54a8f1a
+		summarizeBy: none
+		sourceColumn: customer_state
+
+	column 'State Name'
+		dataType: string
+		lineageTag: b4a4c27d-f6aa-477e-82eb-57be994803bc
+		summarizeBy: none
+		sourceColumn: State Name
+
+	column 'State Location'
+		dataType: string
+		lineageTag: 04a2fa56-f613-4bd0-8ab7-472c824059e4
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State Location
+
+	column geolocation_lat
+		dataType: double
+		lineageTag: 2b69d552-c4a0-42e2-8fab-387854f195bf
+		summarizeBy: none
+		sourceColumn: geolocation_lat
+
+	column geolocation_lng
+		dataType: double
+		lineageTag: bfd49559-8b44-43bc-9b13-be36e1e6edfe
+		summarizeBy: none
+		sourceColumn: geolocation_lng
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT customer_key, customer_id, customer_unique_id, customer_city, customer_state, CASE customer_state WHEN 'AC' THEN 'Acre' WHEN 'AL' THEN 'Alagoas' WHEN 'AP' THEN 'Amapá' WHEN 'AM' THEN 'Amazonas' WHEN 'BA' THEN 'Bahia' WHEN 'CE' THEN 'Ceará' WHEN 'DF' THEN 'Distrito Federal' WHEN 'ES' THEN 'Espírito Santo' WHEN 'GO' THEN 'Goiás' WHEN 'MA' THEN 'Maranhão' WHEN 'MT' THEN 'Mato Grosso' WHEN 'MS' THEN 'Mato Grosso do Sul' WHEN 'MG' THEN 'Minas Gerais' WHEN 'PA' THEN 'Pará' WHEN 'PB' THEN 'Paraíba' WHEN 'PR' THEN 'Paraná' WHEN 'PE' THEN 'Pernambuco' WHEN 'PI' THEN 'Piauí' WHEN 'RJ' THEN 'Rio de Janeiro' WHEN 'RN' THEN 'Rio Grande do Norte' WHEN 'RS' THEN 'Rio Grande do Sul' WHEN 'RO' THEN 'Rondônia' WHEN 'RR' THEN 'Roraima' WHEN 'SC' THEN 'Santa Catarina' WHEN 'SP' THEN 'São Paulo' WHEN 'SE' THEN 'Sergipe' WHEN 'TO' THEN 'Tocantins' ELSE customer_state END AS ""State Name"", CASE customer_state WHEN 'AC' THEN 'Acre' WHEN 'AL' THEN 'Alagoas' WHEN 'AP' THEN 'Amapá' WHEN 'AM' THEN 'Amazonas' WHEN 'BA' THEN 'Bahia' WHEN 'CE' THEN 'Ceará' WHEN 'DF' THEN 'Distrito Federal' WHEN 'ES' THEN 'Espírito Santo' WHEN 'GO' THEN 'Goiás' WHEN 'MA' THEN 'Maranhão' WHEN 'MT' THEN 'Mato Grosso' WHEN 'MS' THEN 'Mato Grosso do Sul' WHEN 'MG' THEN 'Minas Gerais' WHEN 'PA' THEN 'Pará' WHEN 'PB' THEN 'Paraíba' WHEN 'PR' THEN 'Paraná' WHEN 'PE' THEN 'Pernambuco' WHEN 'PI' THEN 'Piauí' WHEN 'RJ' THEN 'Rio de Janeiro' WHEN 'RN' THEN 'Rio Grande do Norte' WHEN 'RS' THEN 'Rio Grande do Sul' WHEN 'RO' THEN 'Rondônia' WHEN 'RR' THEN 'Roraima' WHEN 'SC' THEN 'Santa Catarina' WHEN 'SP' THEN 'São Paulo' WHEN 'SE' THEN 'Sergipe' WHEN 'TO' THEN 'Tocantins' ELSE customer_state END || ', Brazil' AS ""State Location"", geolocation_lat, geolocation_lng FROM " & MartSchema & ".dim_customer"),
+				    Typed = Table.TransformColumnTypes(Source, {{"customer_key", Int64.Type}, {"customer_id", type text}, {"customer_unique_id", type text}, {"customer_city", type text}, {"customer_state", type text}, {"State Name", type text}, {"State Location", type text}, {"geolocation_lat", type number}, {"geolocation_lng", type number}})
+				in
+				    Typed
+

@@ -1,0 +1,27 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["dim_customer","customer_person","dim_orders","dim_date","dim_sellers","dim_products","dim_payment_type","sales_fact","payment_fact","review_fact","order_delivery_fact","DatabasePath","MartSchema"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table dim_customer
+ref table customer_person
+ref table dim_orders
+ref table dim_date
+ref table dim_sellers
+ref table dim_products
+ref table dim_payment_type
+ref table sales_fact
+ref table payment_fact
+ref table review_fact
+ref table order_delivery_fact
+ref table _Measures
+

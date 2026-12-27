@@ -1,0 +1,128 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.14.0/schema.json",
+  "name": "c2",
+  "position": {
+    "x": 646,
+    "y": 224,
+    "z": 1000,
+    "height": 240,
+    "width": 618,
+    "tabOrder": 2304
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "payment_fact"
+                    }
+                  },
+                  "Property": "payment_installments"
+                }
+              },
+              "queryRef": "payment_fact.payment_installments",
+              "nativeQueryRef": "payment_installments",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Paying Orders"
+                }
+              },
+              "queryRef": "_Measures.Paying Orders",
+              "nativeQueryRef": "Paying Orders"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "payment_fact"
+                  }
+                },
+                "Property": "payment_installments"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'How many installments do buyers choose?'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "da46a15c65212ce9157a",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "payment_fact"
+              }
+            },
+            "Property": "payment_installments"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "b4ee59217ce729a063ac",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Paying Orders"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

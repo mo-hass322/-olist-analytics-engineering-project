@@ -1,0 +1,25 @@
+table dim_payment_type
+	lineageTag: c207433e-cbb1-49ce-a8de-7533d2d2d92a
+
+	column payment_type_key
+		dataType: int64
+		isHidden
+		lineageTag: ffc209c6-d7d7-4256-8133-59766173e35f
+		summarizeBy: none
+		sourceColumn: payment_type_key
+
+	column payment_type
+		dataType: string
+		lineageTag: 289f4c83-764c-48b5-8334-e0fbf83de07d
+		summarizeBy: none
+		sourceColumn: payment_type
+
+	partition dim_payment_type = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT payment_type_key, payment_type FROM " & MartSchema & ".dim_payment_type"),
+				    Typed = Table.TransformColumnTypes(Source, {{"payment_type_key", Int64.Type}, {"payment_type", type text}})
+				in
+				    Typed
+

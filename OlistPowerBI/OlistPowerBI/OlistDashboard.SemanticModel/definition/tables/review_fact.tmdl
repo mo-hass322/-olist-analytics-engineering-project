@@ -1,0 +1,25 @@
+table review_fact
+	lineageTag: a1793cd2-e2f1-4e24-8f9c-b856ca4f03c8
+
+	column order_key
+		dataType: int64
+		isHidden
+		lineageTag: 63c8cc23-9f3e-40dc-a7d2-db02bb5452cb
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column latest_review_score
+		dataType: int64
+		lineageTag: aebf0a65-4385-48c1-a087-57a40ec9376b
+		summarizeBy: none
+		sourceColumn: latest_review_score
+
+	partition review_fact = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT order_key, latest_review_score FROM " & MartSchema & ".review_fact"),
+				    Typed = Table.TransformColumnTypes(Source, {{"order_key", Int64.Type}, {"latest_review_score", Int64.Type}})
+				in
+				    Typed
+

@@ -1,0 +1,60 @@
+relationship dim_customer_customer_unique_id__customer_person
+	fromColumn: dim_customer.customer_unique_id
+	toColumn: customer_person.customer_unique_id
+
+relationship dim_orders_customer_key__dim_customer
+	fromColumn: dim_orders.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship dim_orders_purchase_date_key__dim_date
+	fromColumn: dim_orders.purchase_date_key
+	toColumn: dim_date.date_key
+
+relationship dim_orders_approved_date_key__dim_date
+	isActive: false
+	fromColumn: dim_orders.approved_date_key
+	toColumn: dim_date.date_key
+
+relationship dim_orders_delivered_carrier_date_key__dim_date
+	isActive: false
+	fromColumn: dim_orders.delivered_carrier_date_key
+	toColumn: dim_date.date_key
+
+relationship dim_orders_delivered_customer_date_key__dim_date
+	isActive: false
+	fromColumn: dim_orders.delivered_customer_date_key
+	toColumn: dim_date.date_key
+
+relationship dim_orders_estimated_delivery_date_key__dim_date
+	isActive: false
+	fromColumn: dim_orders.estimated_delivery_date_key
+	toColumn: dim_date.date_key
+
+relationship sales_fact_order_key__dim_orders
+	fromColumn: sales_fact.order_key
+	toColumn: dim_orders.order_key
+
+relationship payment_fact_order_key__dim_orders
+	fromColumn: payment_fact.order_key
+	toColumn: dim_orders.order_key
+
+relationship review_fact_order_key__dim_orders
+	fromColumn: review_fact.order_key
+	toColumn: dim_orders.order_key
+
+relationship order_delivery_fact_order_key__dim_orders
+	fromColumn: order_delivery_fact.order_key
+	toColumn: dim_orders.order_key
+
+relationship sales_fact_product_key__dim_products
+	fromColumn: sales_fact.product_key
+	toColumn: dim_products.product_key
+
+relationship sales_fact_seller_key__dim_sellers
+	fromColumn: sales_fact.seller_key
+	toColumn: dim_sellers.seller_key
+
+relationship payment_fact_payment_type_key__dim_payment_type
+	fromColumn: payment_fact.payment_type_key
+	toColumn: dim_payment_type.payment_type_key
+

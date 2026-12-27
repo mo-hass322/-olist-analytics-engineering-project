@@ -1,0 +1,534 @@
+table _Measures
+	lineageTag: fe2269c9-65d7-4e17-9ea3-6ac40d855df7
+
+	measure 'Total Sales' = CALCULATE ( SUM ( sales_fact[price] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Sales Measures
+		lineageTag: 29463210-4a6f-4f2b-be38-4617c2f51e49
+
+	measure 'Freight Value' = CALCULATE ( SUM ( sales_fact[freight_value] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Sales Measures
+		lineageTag: 8fe78560-ccc6-4b03-8cc1-8d9a1d8e528d
+
+	measure 'Gross Order Value' = CALCULATE ( SUM ( sales_fact[total_item_order_value] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Sales Measures
+		lineageTag: 8353b214-b95d-4414-b839-674574c76b4b
+
+	measure 'Total Orders' = CALCULATE ( DISTINCTCOUNT ( sales_fact[order_key] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Sales Measures
+		lineageTag: 221a57b6-f229-459a-aa22-b3109b78fe00
+
+	measure 'Total Items Sold' = CALCULATE ( COUNTROWS ( sales_fact ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Sales Measures
+		lineageTag: a9d1a3b2-a285-45e5-944b-0f5babeea919
+
+	measure 'Average Order Value' = DIVIDE ( [Total Sales], [Total Orders] )
+		formatString: R\$ #,0.00;-R\$ #,0.00
+		displayFolder: Sales Measures
+		lineageTag: 5ec343a6-fc13-47cd-b0ae-57046382e9b9
+
+	measure 'Average Item Price' = DIVIDE ( [Total Sales], [Total Items Sold] )
+		formatString: R\$ #,0.00;-R\$ #,0.00
+		displayFolder: Sales Measures
+		lineageTag: 9aef1b99-403d-4f03-961a-ca3698f9bf94
+
+	measure 'Average Items per Order' = DIVIDE ( [Total Items Sold], [Total Orders] )
+		formatString: #,0.00
+		displayFolder: Sales Measures
+		lineageTag: 5029dfc3-ab44-44a2-a162-d682efb5e444
+
+	measure 'Freight to Price Ratio' = DIVIDE ( [Freight Value], [Total Sales] )
+		formatString: 0.0%
+		displayFolder: Sales Measures
+		lineageTag: fe249288-2746-4f40-98a7-62764fe09c66
+
+	measure 'Sales PM' = CALCULATE ( [Total Sales], DATEADD ( dim_date[full_date], -1, MONTH ) )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Sales Measures
+		lineageTag: cad255a8-4b1d-4409-98e2-421c7f4c36c7
+
+	measure 'Sales MoM %' = IF ( NOT ISBLANK ( [Total Sales] ), DIVIDE ( [Total Sales] - [Sales PM], [Sales PM] ) )
+		formatString: 0.0%
+		displayFolder: Sales Measures
+		lineageTag: 8b75c496-76c5-4974-9a56-76eede56de86
+
+	measure 'Sales PY' = CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Sales Measures
+		lineageTag: d5adc680-9adf-4c50-9118-e4ca21974662
+
+	measure 'Sales YoY %' = IF ( NOT ISBLANK ( [Total Sales] ), DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] ) )
+		formatString: 0.0%
+		displayFolder: Sales Measures
+		lineageTag: 3ae6bed8-0098-4535-acc2-cd7896f0cdda
+
+	measure 'Category Sales Contribution %' = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED ( dim_products ) ) )
+		formatString: 0.0%
+		displayFolder: Sales Measures
+		lineageTag: e771e16a-2285-4a24-b19f-3d35b8aa1576
+
+	measure 'Total Customers' = CALCULATE ( COUNTROWS ( SUMMARIZE ( sales_fact, dim_customer[customer_unique_id] ) ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Customer Measures
+		lineageTag: 8f4ff4a3-ea03-453a-a69f-ca975fdfb0f1
+
+	measure 'Repeat Customers' =
+			VAR People =
+			    CALCULATETABLE ( SUMMARIZE ( sales_fact, dim_customer[customer_unique_id] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+			RETURN
+			    COUNTROWS ( FILTER ( People, [Total Orders] >= 2 ) )
+		formatString: #,0
+		displayFolder: Customer Measures
+		lineageTag: b0b042a5-31d0-448c-9a16-4d951bfb8689
+
+	measure 'Repeat Customer Rate' = DIVIDE ( [Repeat Customers], [Total Customers] )
+		formatString: 0.0%
+		displayFolder: Customer Measures
+		lineageTag: bc054343-ed94-4fe2-a6b9-091c746fbc75
+
+	measure 'Average Spend per Customer' = DIVIDE ( [Total Sales], [Total Customers] )
+		formatString: R\$ #,0.00;-R\$ #,0.00
+		displayFolder: Customer Measures
+		lineageTag: 63b5952c-7c00-4732-b149-568a8cd5a485
+
+	measure 'Orders per Customer' = DIVIDE ( [Total Orders], [Total Customers] )
+		formatString: #,0.00
+		displayFolder: Customer Measures
+		lineageTag: 5c2017aa-c5b7-4471-b30b-9b4fe08e38c4
+
+	measure 'New Customers' =
+			VAR FromDate = MIN ( dim_date[full_date] )
+			VAR ToDate = MAX ( dim_date[full_date] )
+			RETURN
+			    CALCULATE (
+			        [Total Customers],
+			        KEEPFILTERS ( FILTER ( ALL ( customer_person[First Purchase Date] ),
+			            customer_person[First Purchase Date] >= FromDate && customer_person[First Purchase Date] <= ToDate ) )
+			    )
+		formatString: #,0
+		displayFolder: Customer Measures
+		lineageTag: 128f4e43-e793-4a42-a553-dce5915aeb28
+
+	measure 'States Reached' = CALCULATE ( COUNTROWS ( SUMMARIZE ( sales_fact, dim_customer[customer_state] ) ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Customer Measures
+		lineageTag: eaeb7c5a-2ae2-48ec-9075-9b1ad74d14d7
+
+	measure 'Cities Reached' = CALCULATE ( COUNTROWS ( SUMMARIZE ( sales_fact, dim_customer[customer_state], dim_customer[customer_city] ) ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Customer Measures
+		lineageTag: 3ffaef5a-ec15-46c7-b4fb-1e7add67e19c
+
+	measure 'Active Sellers' = CALCULATE ( DISTINCTCOUNT ( sales_fact[seller_key] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+		formatString: #,0
+		displayFolder: Seller Measures
+		lineageTag: fe78f8a8-bdb7-49c6-93a9-cd83380bbb23
+
+	measure 'Sales per Active Seller' = DIVIDE ( [Total Sales], [Active Sellers] )
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Seller Measures
+		lineageTag: 5007f7b2-0c06-48ca-9350-7a2a4706a6ad
+
+	measure 'Seller Sales Contribution %' = DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED ( dim_sellers ) ) )
+		formatString: 0.0%
+		displayFolder: Seller Measures
+		lineageTag: d498970a-682e-4c09-aa28-8037992e0319
+
+	measure 'Top 10% Seller Sales Share' =
+			VAR SellerSales =
+			    FILTER (
+			        ADDCOLUMNS ( VALUES ( sales_fact[seller_key] ), "@Sales", [Total Sales] ),
+			        NOT ISBLANK ( [@Sales] )
+			    )
+			VAR TopCount = ROUNDUP ( COUNTROWS ( SellerSales ) * 0.10, 0 )
+			VAR TopSellers = TOPN ( TopCount, SellerSales, [@Sales], DESC )
+			RETURN
+			    DIVIDE ( SUMX ( TopSellers, [@Sales] ), SUMX ( SellerSales, [@Sales] ) )
+		formatString: 0.0%
+		displayFolder: Seller Measures
+		lineageTag: 21c60a5e-fd35-484d-b7ef-3ba89161d6dd
+
+	measure 'Seller Sales Rank' =
+			IF (
+			    HASONEVALUE ( dim_sellers[seller_key] ) && NOT ISBLANK ( [Total Sales] ),
+			    RANKX ( ALLSELECTED ( dim_sellers ), [Total Sales], , DESC )
+			)
+		formatString: #,0
+		displayFolder: Seller Measures
+		lineageTag: e4c06493-7776-4cfe-9b36-3c5820064da8
+
+	measure 'Dispatch Compliance %' =
+			VAR Shipped =
+			    CALCULATETABLE (
+			        FILTER ( sales_fact, NOT ISBLANK ( RELATED ( dim_orders[order_delivered_carrier_date] ) ) ),
+			        KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () )
+			    )
+			VAR OnTime =
+			    FILTER ( Shipped, RELATED ( dim_orders[order_delivered_carrier_date] ) <= sales_fact[shipping_limit_date] )
+			RETURN
+			    DIVIDE ( COUNTROWS ( OnTime ), COUNTROWS ( Shipped ) )
+		formatString: 0.0%
+		displayFolder: Seller Measures
+		lineageTag: 3f38b8d0-7663-44c3-9698-0564c84f7c4b
+
+	measure 'Seller Performance Index' =
+			VAR Dispatch = [Dispatch Compliance %]
+			VAR OnTime = [On-Time Delivery Rate]
+			VAR Review = [Average Review Score]
+			RETURN
+			    IF (
+			        HASONEVALUE ( dim_sellers[seller_key] )
+			            && [Total Orders] >= 10
+			            && NOT ISBLANK ( Dispatch ) && NOT ISBLANK ( OnTime ) && NOT ISBLANK ( Review ),
+			        100 * ( 0.4 * Dispatch + 0.3 * OnTime + 0.3 * DIVIDE ( Review - 1, 4 ) )
+			    )
+		formatString: #,0.0
+		displayFolder: Seller Measures
+		lineageTag: cea205af-798b-4c97-8bff-8d36d10f740e
+
+	measure 'Cross-State Item Share' =
+			CALCULATE (
+			    DIVIDE (
+			        COUNTROWS ( FILTER ( sales_fact, RELATED ( dim_sellers[seller_state] ) <> RELATED ( dim_customer[customer_state] ) ) ),
+			        COUNTROWS ( sales_fact )
+			    ),
+			    KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () )
+			)
+		formatString: 0.0%
+		displayFolder: Seller Measures
+		lineageTag: 640f4b4b-1792-469d-b86b-8305d231b195
+
+	measure 'Payment Value' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    CALCULATE ( SUM ( payment_fact[payment_value] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+			)
+		formatString: R\$ #,0;-R\$ #,0
+		displayFolder: Payment Measures
+		lineageTag: 2e9bcbf5-a9a1-4703-9a74-a4d07e1014fa
+
+	measure 'Paying Orders' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    CALCULATE ( DISTINCTCOUNT ( payment_fact[order_key] ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+			)
+		formatString: #,0
+		displayFolder: Payment Measures
+		lineageTag: cd1a0e32-1373-4991-a36b-82dd4bb7f3f9
+
+	measure 'Average Payment per Order' = DIVIDE ( [Payment Value], [Paying Orders] )
+		formatString: R\$ #,0.00;-R\$ #,0.00
+		displayFolder: Payment Measures
+		lineageTag: 32c0d771-1d9c-4402-a412-8230aef2f4ca
+
+	measure 'Average Card Installments' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    CALCULATE (
+			        AVERAGE ( payment_fact[payment_installments] ),
+			        KEEPFILTERS ( dim_payment_type[payment_type] = "credit_card" ),
+			        KEEPFILTERS ( payment_fact[payment_installments] > 0 ),
+			        KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () )
+			    )
+			)
+		formatString: #,0.00
+		displayFolder: Payment Measures
+		lineageTag: f7a15f6e-211d-4dad-abe0-268f9b14388f
+
+	measure 'Installment Payment Share' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    DIVIDE (
+			        CALCULATE ( COUNTROWS ( payment_fact ), KEEPFILTERS ( dim_payment_type[payment_type] = "credit_card" ), KEEPFILTERS ( payment_fact[payment_installments] > 1 ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) ),
+			        CALCULATE ( COUNTROWS ( payment_fact ), KEEPFILTERS ( dim_payment_type[payment_type] = "credit_card" ), KEEPFILTERS ( payment_fact[payment_installments] > 0 ), KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () ) )
+			    )
+			)
+		formatString: 0.0%
+		displayFolder: Payment Measures
+		lineageTag: f1362d4f-74a1-40fe-8732-1d2699779ec8
+
+	measure 'Payment Method Share %' = DIVIDE ( [Payment Value], CALCULATE ( [Payment Value], ALLSELECTED ( dim_payment_type ) ) )
+		formatString: 0.0%
+		displayFolder: Payment Measures
+		lineageTag: 05a38388-ee30-41d4-8c60-1a8b0faf9563
+
+	measure 'Split Payment Order Rate' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    VAR OrderRows =
+			        CALCULATETABLE (
+			            ADDCOLUMNS ( VALUES ( payment_fact[order_key] ), "@Rows", CALCULATE ( COUNTROWS ( payment_fact ) ) ),
+			            KEEPFILTERS ( dim_orders[is_valid_sale] = TRUE () )
+			        )
+			    RETURN
+			        DIVIDE ( COUNTROWS ( FILTER ( OrderRows, [@Rows] > 1 ) ), COUNTROWS ( OrderRows ) )
+			)
+		formatString: 0.0%
+		displayFolder: Payment Measures
+		lineageTag: c454b4ba-7bee-470d-8788-8467750982dd
+
+	measure 'Zero Installment Records' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    CALCULATE ( COUNTROWS ( payment_fact ), KEEPFILTERS ( payment_fact[payment_installments] = 0 ) )
+			)
+		formatString: #,0
+		displayFolder: Payment Measures
+		lineageTag: 4c409a6e-a961-44ad-9cdf-8f36bedf395c
+
+	measure 'Payment vs Order Gap' =
+			IF (
+			    NOT ( ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers ) ),
+			    IF (
+			        NOT ISCROSSFILTERED ( dim_payment_type ),
+			        VAR Keys = INTERSECT ( VALUES ( sales_fact[order_key] ), VALUES ( payment_fact[order_key] ) )
+			        RETURN
+			            CALCULATE (
+			                [Payment Value] - [Gross Order Value],
+			                KEEPFILTERS ( TREATAS ( Keys, dim_orders[order_key] ) )
+			            )
+			    )
+			)
+		formatString: R\$ #,0.00;-R\$ #,0.00
+		displayFolder: Payment Measures
+		lineageTag: c58021be-e8cd-484a-bb26-f91dd1f2ef29
+
+	measure 'Delivered Orders' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( order_delivery_fact[is_delivery_completed] = TRUE () ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( order_delivery_fact[is_delivery_completed] = TRUE () ) )
+			    )
+		formatString: #,0
+		displayFolder: Delivery Measures
+		lineageTag: 22f32f5c-9739-479c-9765-26dd3d3cc0f3
+
+	measure 'Evaluable Deliveries' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) ) ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) ) ) )
+			    )
+		formatString: #,0
+		displayFolder: Delivery Measures
+		lineageTag: 9a31d8bf-b94d-48cb-85af-3aaeb436c954
+
+	measure 'Late Orders' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) && order_delivery_fact[delivery_delay_days] > 0 ) ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) && order_delivery_fact[delivery_delay_days] > 0 ) ) )
+			    )
+		formatString: #,0
+		displayFolder: Delivery Measures
+		lineageTag: 37f8dcf2-4dd5-4bac-9d89-dd1408da06d9
+
+	measure 'On-Time Delivery Rate' = DIVIDE ( [Evaluable Deliveries] - [Late Orders], [Evaluable Deliveries] )
+		formatString: 0.0%
+		displayFolder: Delivery Measures
+		lineageTag: a7b7c5e8-9a71-4d2b-bcda-af7157acbda2
+
+	measure 'Late Delivery Rate' = DIVIDE ( [Late Orders], [Evaluable Deliveries] )
+		formatString: 0.0%
+		displayFolder: Delivery Measures
+		lineageTag: 66f35eca-888c-4ea6-869f-df82db91f65a
+
+	measure 'Average Delivery Days' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( order_delivery_fact[total_delivery_days] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( order_delivery_fact[total_delivery_days] )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: a7d5208c-2764-42b5-a1f5-64e51d651994
+
+	measure 'Average Estimated Days' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( order_delivery_fact[expected_delivery_days] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( order_delivery_fact[expected_delivery_days] )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: 9389262c-5395-4eac-a777-562dde1bcc82
+
+	measure 'Average Preparation Days' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( order_delivery_fact[preparation_days] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( order_delivery_fact[preparation_days] )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: ec575c44-a88d-464e-b091-8b2c8f8d82b3
+
+	measure 'Average Shipping Days' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( order_delivery_fact[shipping_days] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( order_delivery_fact[shipping_days] )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: d62b1fa2-90ae-418d-9971-2c8066285349
+
+	measure 'Average Delay vs Promise (Days)' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( order_delivery_fact[delivery_delay_days] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( order_delivery_fact[delivery_delay_days] )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: 155bff1a-2ab3-4cf1-9917-b666d49cabde
+
+	measure 'Average Days Late' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( CALCULATE ( AVERAGE ( order_delivery_fact[delivery_delay_days] ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) && order_delivery_fact[delivery_delay_days] > 0 ) ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        CALCULATE ( AVERAGE ( order_delivery_fact[delivery_delay_days] ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[delivery_delay_days] ), NOT ISBLANK ( order_delivery_fact[delivery_delay_days] ) && order_delivery_fact[delivery_delay_days] > 0 ) ) )
+			    )
+		formatString: #,0.0
+		displayFolder: Delivery Measures
+		lineageTag: 3a688435-518d-4348-996d-c31fea385774
+
+	measure 'Delivery Date Anomalies' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[shipping_days] ), order_delivery_fact[shipping_days] < 0 ) ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        CALCULATE ( COUNTROWS ( order_delivery_fact ), KEEPFILTERS ( FILTER ( ALL ( order_delivery_fact[shipping_days] ), order_delivery_fact[shipping_days] < 0 ) ) )
+			    )
+		formatString: #,0
+		displayFolder: Delivery Measures
+		lineageTag: 9c4e9d58-0272-4b75-866c-ac92ee4f68a9
+
+	measure 'Orders Delivered (by Delivery Date)' =
+			CALCULATE (
+			    [Delivered Orders],
+			    USERELATIONSHIP ( dim_orders[delivered_customer_date_key], dim_date[date_key] )
+			)
+		formatString: #,0
+		displayFolder: Delivery Measures
+		lineageTag: 1998880e-331d-4913-84d5-2d899e925067
+
+	measure 'Reviewed Orders' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( COUNT ( review_fact[latest_review_score] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        COUNT ( review_fact[latest_review_score] )
+			    )
+		formatString: #,0
+		displayFolder: Review Measures
+		lineageTag: b73757fa-3700-4112-b158-96fb33acf1e0
+
+	measure 'Average Review Score' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( AVERAGE ( review_fact[latest_review_score] ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        AVERAGE ( review_fact[latest_review_score] )
+			    )
+		formatString: #,0.00
+		displayFolder: Review Measures
+		lineageTag: bdfd27aa-b21b-40a4-9e9c-8de6c66e3837
+
+	measure 'Low Review Share' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( DIVIDE ( CALCULATE ( COUNT ( review_fact[latest_review_score] ), KEEPFILTERS ( FILTER ( ALL ( review_fact[latest_review_score] ), NOT ISBLANK ( review_fact[latest_review_score] ) && review_fact[latest_review_score] <= 2 ) ) ), COUNT ( review_fact[latest_review_score] ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        DIVIDE ( CALCULATE ( COUNT ( review_fact[latest_review_score] ), KEEPFILTERS ( FILTER ( ALL ( review_fact[latest_review_score] ), NOT ISBLANK ( review_fact[latest_review_score] ) && review_fact[latest_review_score] <= 2 ) ) ), COUNT ( review_fact[latest_review_score] ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Review Measures
+		lineageTag: 72cc7cb7-5b7c-4a25-af1c-6b3ff4ea2f48
+
+	measure 'Five Star Share' =
+			VAR ByItem = ISCROSSFILTERED ( dim_products ) || ISCROSSFILTERED ( dim_sellers )
+			RETURN
+			    IF (
+			        ByItem,
+			        CALCULATE ( DIVIDE ( CALCULATE ( COUNT ( review_fact[latest_review_score] ), KEEPFILTERS ( FILTER ( ALL ( review_fact[latest_review_score] ), NOT ISBLANK ( review_fact[latest_review_score] ) && review_fact[latest_review_score] = 5 ) ) ), COUNT ( review_fact[latest_review_score] ) ), KEEPFILTERS ( TREATAS ( VALUES ( sales_fact[order_key] ), dim_orders[order_key] ) ) ),
+			        DIVIDE ( CALCULATE ( COUNT ( review_fact[latest_review_score] ), KEEPFILTERS ( FILTER ( ALL ( review_fact[latest_review_score] ), NOT ISBLANK ( review_fact[latest_review_score] ) && review_fact[latest_review_score] = 5 ) ) ), COUNT ( review_fact[latest_review_score] ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Review Measures
+		lineageTag: baca12b9-8028-47d0-b47d-670647fe0c90
+
+	measure 'Review Gap (On Time vs Late)' =
+			VAR OnTime = CALCULATE ( [Average Review Score], KEEPFILTERS ( dim_orders[Delivery Status] = "On time" ) )
+			VAR Late = CALCULATE ( [Average Review Score], KEEPFILTERS ( dim_orders[Delivery Status] = "Late" ) )
+			RETURN
+			    IF ( NOT ISBLANK ( OnTime ) && NOT ISBLANK ( Late ), OnTime - Late )
+		formatString: #,0.00
+		displayFolder: Review Measures
+		lineageTag: dc943493-8f8b-4921-8949-154353e2c99c
+
+	measure 'Order Cancellation Rate' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( dim_orders ), KEEPFILTERS ( dim_orders[order_status] = "canceled" ) ),
+			    COUNTROWS ( dim_orders )
+			)
+		formatString: 0.00%
+		displayFolder: Advanced Business KPIs
+		lineageTag: 7ab5075d-18af-4490-9f95-a8c8ef38f48b
+
+	measure 'Order Unavailable Rate' =
+			DIVIDE (
+			    CALCULATE ( COUNTROWS ( dim_orders ), KEEPFILTERS ( dim_orders[order_status] = "unavailable" ) ),
+			    COUNTROWS ( dim_orders )
+			)
+		formatString: 0.00%
+		displayFolder: Advanced Business KPIs
+		lineageTag: 7f2f0513-3dbc-4d96-b43d-c8aa3cf5de02
+
+	measure 'Sales Trend Title' = "Sales by month — " & IF ( HASONEVALUE ( dim_date[year] ), FORMAT ( VALUES ( dim_date[year] ), "0" ), "selected years" )
+		displayFolder: Advanced Business KPIs
+		lineageTag: a436fe43-4816-4735-b7e9-35f42d1b80b1
+
+	measure 'Seller Page Title' = IF ( HASONEVALUE ( dim_sellers[seller_id] ), "Seller " & LEFT ( VALUES ( dim_sellers[seller_id] ), 8 ) & " — " & SELECTEDVALUE ( dim_sellers[seller_state] ), "All sellers" )
+		displayFolder: Advanced Business KPIs
+		lineageTag: 284125c0-dc94-4cab-9112-9556b5fa1d4b
+
+	measure 'State Page Title' = "Delivery detail — " & SELECTEDVALUE ( dim_customer[State Name], "all states" )
+		displayFolder: Advanced Business KPIs
+		lineageTag: 2fb1e19c-33b7-4291-9d11-ed8245467413
+
+	column Value
+		isHidden
+		lineageTag: 83cb8da4-83da-4e00-9475-113d16119989
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = { BLANK () }
+

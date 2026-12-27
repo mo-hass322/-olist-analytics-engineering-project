@@ -1,0 +1,46 @@
+table payment_fact
+	lineageTag: e6841034-673a-42be-aa90-2e70395daed3
+
+	column order_key
+		dataType: int64
+		isHidden
+		lineageTag: 33f3f05c-f285-4814-9e83-d27746eded58
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column payment_type_key
+		dataType: int64
+		isHidden
+		lineageTag: c97fbdd7-1419-4ee2-9539-98e21648073e
+		summarizeBy: none
+		sourceColumn: payment_type_key
+
+	column payment_sequential
+		dataType: int64
+		isHidden
+		lineageTag: 33aafabd-1af8-4b9b-85bd-96d07748257d
+		summarizeBy: none
+		sourceColumn: payment_sequential
+
+	column payment_installments
+		dataType: int64
+		lineageTag: f58b2117-ebc8-4571-8338-60b1958a2c00
+		summarizeBy: none
+		sourceColumn: payment_installments
+
+	column payment_value
+		dataType: double
+		isHidden
+		lineageTag: 5d454a27-f682-4563-91f8-4d099a9b2a3e
+		summarizeBy: none
+		sourceColumn: payment_value
+
+	partition payment_fact = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT order_key, payment_type_key, payment_sequential, payment_installments, payment_value::DOUBLE AS payment_value FROM " & MartSchema & ".payment_fact"),
+				    Typed = Table.TransformColumnTypes(Source, {{"order_key", Int64.Type}, {"payment_type_key", Int64.Type}, {"payment_sequential", Int64.Type}, {"payment_installments", Int64.Type}, {"payment_value", type number}})
+				in
+				    Typed
+

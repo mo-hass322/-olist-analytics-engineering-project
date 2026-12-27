@@ -1,0 +1,85 @@
+table sales_fact
+	lineageTag: f93502c4-cc3c-4d95-a883-dc0a0c75f442
+
+	column sales_key
+		dataType: string
+		isHidden
+		lineageTag: 9fd1f021-ef44-494d-b8b4-1c36b430b371
+		summarizeBy: none
+		sourceColumn: sales_key
+
+	column order_key
+		dataType: int64
+		isHidden
+		lineageTag: d1214493-093f-4865-8f05-5faddf3a1d55
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		lineageTag: 06a29fb3-a789-43d5-b129-d745a6c3f96b
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column order_item_id
+		dataType: int64
+		isHidden
+		lineageTag: cd31c6c9-064f-4d77-a234-a8f596d8de6d
+		summarizeBy: none
+		sourceColumn: order_item_id
+
+	column seller_key
+		dataType: int64
+		isHidden
+		lineageTag: 3bb526b0-cb39-4233-904d-cb01b1dd9317
+		summarizeBy: none
+		sourceColumn: seller_key
+
+	column product_key
+		dataType: int64
+		isHidden
+		lineageTag: 3ad2c141-a65d-4303-a9d1-5c22b55cc6f0
+		summarizeBy: none
+		sourceColumn: product_key
+
+	column shipping_limit_date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 8f45ad05-3d15-418d-9ebb-55abfa42c91b
+		summarizeBy: none
+		sourceColumn: shipping_limit_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column price
+		dataType: double
+		isHidden
+		lineageTag: 8e00c0bc-d33d-4891-b725-53bb85d8d8dd
+		summarizeBy: none
+		sourceColumn: price
+
+	column freight_value
+		dataType: double
+		isHidden
+		lineageTag: b1b2b451-9f41-44f9-a536-9b9b72ddc8ec
+		summarizeBy: none
+		sourceColumn: freight_value
+
+	column total_item_order_value
+		dataType: double
+		isHidden
+		lineageTag: 87dcb1b3-5672-4372-b410-fd03b730fc13
+		summarizeBy: none
+		sourceColumn: total_item_order_value
+
+	partition sales_fact = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT sales_key, order_key, customer_key, order_item_id, seller_key, product_key, shipping_limit_date, price::DOUBLE AS price, freight_value::DOUBLE AS freight_value, total_item_order_value::DOUBLE AS total_item_order_value FROM " & MartSchema & ".sales_fact"),
+				    Typed = Table.TransformColumnTypes(Source, {{"sales_key", type text}, {"order_key", Int64.Type}, {"customer_key", Int64.Type}, {"order_item_id", Int64.Type}, {"seller_key", Int64.Type}, {"product_key", Int64.Type}, {"shipping_limit_date", type date}, {"price", type number}, {"freight_value", type number}, {"total_item_order_value", type number}})
+				in
+				    Typed
+

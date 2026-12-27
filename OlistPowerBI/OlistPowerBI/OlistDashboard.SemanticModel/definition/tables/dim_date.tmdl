@@ -1,0 +1,61 @@
+table dim_date
+	lineageTag: 6998f55e-e906-411e-8666-7dbae69898c5
+	dataCategory: Time
+
+	column date_key
+		dataType: int64
+		isHidden
+		lineageTag: 4e60a42a-77bf-4f8b-8fe2-522a7ec7c8c6
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column full_date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: a2187dc0-9480-4f79-a44e-30e11214a055
+		summarizeBy: none
+		sourceColumn: full_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		lineageTag: fdd3b256-f992-4aeb-9ea2-89b444d34739
+		summarizeBy: none
+		sourceColumn: year
+
+	column quarter_name
+		dataType: string
+		lineageTag: 057ac083-8707-4525-8b0a-1ed049cc6e0d
+		summarizeBy: none
+		sourceColumn: quarter_name
+
+	column month
+		dataType: int64
+		lineageTag: 70cb6e1a-0eae-4919-8c68-c632f6f5214c
+		summarizeBy: none
+		sourceColumn: month
+
+	column month_name
+		dataType: string
+		lineageTag: d0d80d34-e16c-4f06-b785-5b7499e85ac6
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month
+
+	column year_month
+		dataType: string
+		lineageTag: 3a086857-ad64-48a7-8498-05bc95549cca
+		summarizeBy: none
+		sourceColumn: year_month
+
+	partition dim_date = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT date_key, full_date, year, quarter_name, month, month_name, year_month FROM " & MartSchema & ".dim_date"),
+				    Typed = Table.TransformColumnTypes(Source, {{"date_key", Int64.Type}, {"full_date", type date}, {"year", Int64.Type}, {"quarter_name", type text}, {"month", Int64.Type}, {"month_name", type text}, {"year_month", type text}})
+				in
+				    Typed
+

@@ -1,0 +1,61 @@
+table order_delivery_fact
+	lineageTag: 2373ca18-c6b9-4a5c-b4da-e931d466233d
+
+	column order_key
+		dataType: int64
+		isHidden
+		lineageTag: 256507c8-d620-4bb2-b7e5-f81c738dde49
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column preparation_days
+		dataType: double
+		isHidden
+		lineageTag: 8325f233-b7ce-4760-82c0-7879f78aeca2
+		summarizeBy: none
+		sourceColumn: preparation_days
+
+	column shipping_days
+		dataType: double
+		isHidden
+		lineageTag: 9315b667-578b-4a0f-8a8b-7fea7b01ce38
+		summarizeBy: none
+		sourceColumn: shipping_days
+
+	column total_delivery_days
+		dataType: double
+		isHidden
+		lineageTag: 738623bd-d040-46d0-bd2b-58576ec7ac0b
+		summarizeBy: none
+		sourceColumn: total_delivery_days
+
+	column expected_delivery_days
+		dataType: double
+		isHidden
+		lineageTag: b96a3259-e618-4ee4-8fc4-9f795183762a
+		summarizeBy: none
+		sourceColumn: expected_delivery_days
+
+	column delivery_delay_days
+		dataType: double
+		isHidden
+		lineageTag: ef9ed34d-a916-4666-b032-c9f6065b20e2
+		summarizeBy: none
+		sourceColumn: delivery_delay_days
+
+	column is_delivery_completed
+		dataType: boolean
+		isHidden
+		lineageTag: 50b67fca-083f-4a73-b806-bb9f0adc65ed
+		summarizeBy: none
+		sourceColumn: is_delivery_completed
+
+	partition order_delivery_fact = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT order_key, preparation_days::DOUBLE AS preparation_days, shipping_days::DOUBLE AS shipping_days, total_delivery_days::DOUBLE AS total_delivery_days, expected_delivery_days::DOUBLE AS expected_delivery_days, delivery_delay_days::DOUBLE AS delivery_delay_days, is_delivery_completed FROM " & MartSchema & ".order_delivery_fact"),
+				    Typed = Table.TransformColumnTypes(Source, {{"order_key", Int64.Type}, {"preparation_days", type number}, {"shipping_days", type number}, {"total_delivery_days", type number}, {"expected_delivery_days", type number}, {"delivery_delay_days", type number}, {"is_delivery_completed", type logical}})
+				in
+				    Typed
+

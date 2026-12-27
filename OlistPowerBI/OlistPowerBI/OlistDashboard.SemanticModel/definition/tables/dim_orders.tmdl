@@ -1,0 +1,143 @@
+table dim_orders
+	lineageTag: 8c66c8c5-a65e-49f1-9d3c-969cacf0cdb3
+
+	column order_key
+		dataType: int64
+		isHidden
+		lineageTag: f7579131-0e78-48a5-af54-2f583e6009c3
+		summarizeBy: none
+		sourceColumn: order_key
+
+	column customer_key
+		dataType: int64
+		isHidden
+		lineageTag: 9131d652-429c-4cb6-b489-9ad2bf94ca4d
+		summarizeBy: none
+		sourceColumn: customer_key
+
+	column order_id
+		dataType: string
+		lineageTag: 3336140d-48d0-46c1-9b82-6c06c2cc9136
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_status
+		dataType: string
+		lineageTag: 1478f2f2-9ec8-4f1e-bab3-3e0f9928c62f
+		summarizeBy: none
+		sourceColumn: order_status
+
+	column order_purchase_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 2505bb6d-debc-46b3-9a60-9681d4338cbd
+		summarizeBy: none
+		sourceColumn: order_purchase_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_approved_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b370b3b6-bf81-4ccb-8485-759833a4e8be
+		summarizeBy: none
+		sourceColumn: order_approved_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_delivered_carrier_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 0e5b40fb-0189-4a00-89a0-f93335547651
+		summarizeBy: none
+		sourceColumn: order_delivered_carrier_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_delivered_customer_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 82990f30-0da2-40bd-948f-f308f35f6891
+		summarizeBy: none
+		sourceColumn: order_delivered_customer_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column order_estimated_delivery_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 36fa2029-8ed4-4ded-81a3-4ba04679bf9c
+		summarizeBy: none
+		sourceColumn: order_estimated_delivery_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column purchase_date_key
+		dataType: int64
+		isHidden
+		lineageTag: f180bf52-9ab9-4e4b-bb2f-480e1bdb2363
+		summarizeBy: none
+		sourceColumn: purchase_date_key
+
+	column approved_date_key
+		dataType: int64
+		isHidden
+		lineageTag: d80b3e97-f667-4379-860f-e204a5f8d90a
+		summarizeBy: none
+		sourceColumn: approved_date_key
+
+	column delivered_carrier_date_key
+		dataType: int64
+		isHidden
+		lineageTag: 1277c551-f4f2-4403-81e7-5d386958c35b
+		summarizeBy: none
+		sourceColumn: delivered_carrier_date_key
+
+	column delivered_customer_date_key
+		dataType: int64
+		isHidden
+		lineageTag: df07dd16-4b89-4ecb-a22d-5a0ebc211545
+		summarizeBy: none
+		sourceColumn: delivered_customer_date_key
+
+	column estimated_delivery_date_key
+		dataType: int64
+		isHidden
+		lineageTag: 5cdd1bcf-251b-4e74-93bb-51af2f17cb06
+		summarizeBy: none
+		sourceColumn: estimated_delivery_date_key
+
+	column is_valid_sale
+		dataType: boolean
+		lineageTag: e6d35a9d-88ab-4c59-b930-6b79406f0134
+		summarizeBy: none
+		sourceColumn: is_valid_sale
+
+	column 'Delivery Status'
+		dataType: string
+		lineageTag: b6c0820b-c497-45de-b4e1-17a3a7d5f34b
+		summarizeBy: none
+		sourceColumn: Delivery Status
+
+	column 'Delay Bucket'
+		dataType: string
+		lineageTag: 68d4ed1d-a0e4-4b3d-99c0-d5d2d38f863e
+		summarizeBy: none
+		sourceColumn: Delay Bucket
+		sortByColumn: 'Delay Bucket Sort'
+
+	column 'Delay Bucket Sort'
+		dataType: int64
+		lineageTag: cf6177c2-3f8b-46b9-a52b-ba39824d7315
+		summarizeBy: none
+		sourceColumn: Delay Bucket Sort
+
+	partition dim_orders = m
+		mode: import
+		source =
+				let
+				    Source = Odbc.Query("Driver={DuckDB Driver};Database=" & DatabasePath & ";access_mode=read_only;", "SELECT o.order_key, o.customer_key, o.order_id, o.order_status, o.order_purchase_date::DATE AS order_purchase_date, o.order_approved_date::DATE AS order_approved_date, o.order_delivered_carrier_date::DATE AS order_delivered_carrier_date, o.order_delivered_customer_date::DATE AS order_delivered_customer_date, o.order_estimated_delivery_date::DATE AS order_estimated_delivery_date, o.purchase_date_key, o.approved_date_key, o.delivered_carrier_date_key, o.delivered_customer_date_key, o.estimated_delivery_date_key, o.order_status NOT IN ('canceled','unavailable') AS is_valid_sale, CASE WHEN d.delivery_delay_days IS NULL THEN 'Not evaluated' WHEN d.delivery_delay_days>0 THEN 'Late' ELSE 'On time' END AS ""Delivery Status"", CASE WHEN d.delivery_delay_days IS NULL THEN 'Not evaluated' WHEN d.delivery_delay_days<=-8 THEN '8+ days early' WHEN d.delivery_delay_days<0 THEN '1-7 days early' WHEN d.delivery_delay_days=0 THEN 'On promised day' WHEN d.delivery_delay_days<=3 THEN '1-3 days late' WHEN d.delivery_delay_days<=7 THEN '4-7 days late' ELSE '8+ days late' END AS ""Delay Bucket"", CASE WHEN d.delivery_delay_days IS NULL THEN 7 WHEN d.delivery_delay_days<=-8 THEN 1 WHEN d.delivery_delay_days<0 THEN 2 WHEN d.delivery_delay_days=0 THEN 3 WHEN d.delivery_delay_days<=3 THEN 4 WHEN d.delivery_delay_days<=7 THEN 5 ELSE 6 END AS ""Delay Bucket Sort"" FROM " & MartSchema & ".dim_orders o LEFT JOIN " & MartSchema & ".order_delivery_fact d ON d.order_key = o.order_key"),
+				    Typed = Table.TransformColumnTypes(Source, {{"order_key", Int64.Type}, {"customer_key", Int64.Type}, {"order_id", type text}, {"order_status", type text}, {"order_purchase_date", type date}, {"order_approved_date", type date}, {"order_delivered_carrier_date", type date}, {"order_delivered_customer_date", type date}, {"order_estimated_delivery_date", type date}, {"purchase_date_key", Int64.Type}, {"approved_date_key", Int64.Type}, {"delivered_carrier_date_key", Int64.Type}, {"delivered_customer_date_key", Int64.Type}, {"estimated_delivery_date_key", Int64.Type}, {"is_valid_sale", type logical}, {"Delivery Status", type text}, {"Delay Bucket", type text}, {"Delay Bucket Sort", Int64.Type}})
+				in
+				    Typed
+
