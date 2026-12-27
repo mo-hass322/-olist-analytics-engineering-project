@@ -1,0 +1,169 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned customer records from the Olist source."
+    columns:
+      - name: customer_id
+        description: "Unique identifier for a customer record."
+        data_tests: [not_null, unique]
+      - name: customer_unique_id
+        description: "Stable identifier representing the same customer across records."
+        data_tests: [not_null]
+      - name: customer_zip_code_prefix
+        description: "First five digits of the customer's postal code."
+      - name: customer_city
+        description: "Customer city as provided by the source."
+      - name: customer_state
+        description: "Two-letter customer state abbreviation."
+
+  - name: stg_geolocation
+    description: "Cleaned geolocation records by postal-code prefix."
+    columns:
+      - name: geolocation_zip_code_prefix
+        description: "Postal-code prefix associated with the coordinates."
+        data_tests: [not_null]
+      - name: geolocation_lat
+        description: "Latitude of the geolocation record."
+      - name: geolocation_lng
+        description: "Longitude of the geolocation record."
+      - name: geolocation_city
+        description: "City associated with the geolocation record."
+      - name: geolocation_state
+        description: "State associated with the geolocation record."
+
+  - name: stg_order_items
+    description: "Cleaned order-item records; the expected grain is one row per order and item number."
+    columns:
+      - name: order_id
+        description: "Identifier of the order containing the item."
+        data_tests: [not_null]
+      - name: order_item_id
+        description: "Sequential item number within an order."
+        data_tests: [not_null]
+      - name: product_id
+        description: "Identifier of the purchased product."
+        data_tests: [not_null]
+      - name: seller_id
+        description: "Identifier of the seller fulfilling the item."
+        data_tests: [not_null]
+      - name: shipping_limit_date
+        description: "Date by which the seller is expected to hand the item to the carrier."
+      - name: price
+        description: "Selling price of the order item."
+        data_tests: [not_null]
+      - name: freight_value
+        description: "Freight amount allocated to the order item."
+        data_tests: [not_null]
+
+  - name: stg_order_payments
+    description: "Cleaned payment records; the expected grain is one row per order and payment sequence."
+    columns:
+      - name: order_id
+        description: "Identifier of the order associated with the payment."
+        data_tests: [not_null]
+      - name: payment_sequential
+        description: "Sequence number of the payment within the order."
+        data_tests: [not_null]
+      - name: payment_type
+        description: "Payment method used by the customer."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+      - name: payment_installments
+        description: "Number of installments used for the payment."
+        data_tests: [not_null]
+      - name: payment_value
+        description: "Monetary value of this payment record."
+        data_tests: [not_null]
+
+  - name: stg_order_review
+    description: "Cleaned customer review records associated with orders."
+    columns:
+      - name: review_id
+        description: "Identifier of the review."
+        data_tests: [not_null]
+      - name: order_id
+        description: "Identifier of the reviewed order."
+        data_tests: [not_null]
+      - name: review_score
+        description: "Customer's review score."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+      - name: review_comment_title
+        description: "Optional title written for the review."
+      - name: review_comment_message
+        description: "Optional text message written for the review."
+      - name: review_creation_date
+        description: "Date the review was created."
+      - name: review_answer_timestamp
+        description: "Timestamp when the review was answered."
+
+  - name: stg_orders
+    description: "Cleaned order-level records."
+    columns:
+      - name: order_id
+        description: "Unique identifier of the order."
+        data_tests: [not_null, unique]
+      - name: customer_id
+        description: "Identifier of the customer who placed the order."
+        data_tests: [not_null]
+      - name: order_status
+        description: "Current lifecycle status of the order."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['created', 'approved', 'invoiced', 'processing', 'shipped', 'delivered', 'unavailable', 'canceled']
+      - name: order_purchase_date
+        description: "Calendar date when the order was placed."
+        data_tests: [not_null]
+      - name: order_approved_date
+        description: "Calendar date when the order was approved."
+      - name: order_delivered_carrier_date
+        description: "Calendar date when the order was handed to the carrier."
+      - name: order_delivered_customer_date
+        description: "Calendar date when the order was delivered to the customer."
+      - name: order_estimated_delivery_date
+        description: "Estimated calendar delivery date." 
+
+  - name: stg_products
+    description: "Cleaned product catalogue records."
+    columns:
+      - name: product_id
+        description: "Unique identifier of the product."
+        data_tests: [not_null, unique]
+      - name: product_category_name
+        description: "Original category assigned to the product."
+      - name: product_name_lenght
+        description: "Length of the product name as recorded in the source."
+      - name: product_description_lenght
+        description: "Length of the product description as recorded in the source."
+      - name: product_photos_qty
+        description: "Number of product photos."
+      - name: product_weight_g
+        description: "Product weight in grams."
+      - name: product_length_cm
+        description: "Product length in centimeters."
+      - name: product_height_cm
+        description: "Product height in centimeters."
+      - name: product_width_cm
+        description: "Product width in centimeters."
+
+  - name: stg_sellers
+    description: "Cleaned seller records."
+    columns:
+      - name: seller_id
+        description: "Unique identifier of the seller."
+        data_tests: [not_null, unique]
+      - name: seller_zip_code_prefix
+        description: "First five digits of the seller's postal code."
+      - name: seller_city
+        description: "Seller city as provided by the source."
+      - name: seller_state
+        description: "Two-letter seller state abbreviation."

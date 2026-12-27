@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: olist_raw
+    schema: raw
+    tables:
+      - name: olist_customers_dataset 
+        description: each row represents one unique customer,regardless of how mant orders they place
+      - name: olist_geolocation_dataset 
+        description: each row represents one unique geographic location
+      - name: olist_order_items_dataset 
+        description: one row represents one item(product) 
+      - name: olist_order_payments_dataset 
+        description: one row represents one payment 
+      - name: olist_order_reviews_dataset 
+        description: each row represents one unique customer review sumbitted for an order   
+      - name: olist_orders_dataset 
+        description: each row represents one order 
+      - name: olist_products_dataset 
+        description: each row represents one product  
+      - name: olist_sellers_dataset
+        description: each row represents one seller  
+       

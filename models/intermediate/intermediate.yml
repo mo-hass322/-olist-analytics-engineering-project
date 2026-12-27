@@ -1,0 +1,167 @@
+version: 2
+
+models:
+  - name: int_customers
+    description: "Intermediate customer records prepared for dimensional modeling."
+    columns:
+      - name: customer_id
+        description: "Customer record identifier."
+        data_tests: [not_null, unique]
+      - name: customer_unique_id
+        description: "Stable customer identifier."
+        data_tests: [not_null]
+      - name: customer_zip_code_prefix
+        description: "Customer postal-code prefix."
+      - name: customer_city
+        description: "Customer city."
+      - name: customer_state
+        description: "Customer state abbreviation."
+
+  - name: int_geolocation
+    description: "Intermediate geolocation records prepared for dimensional modeling."
+    columns:
+      - name: geolocation_zip_code_prefix
+        description: "Postal-code prefix."
+        data_tests: [not_null]
+      - name: geolocation_lat
+        description: "Latitude coordinate."
+      - name: geolocation_lng
+        description: "Longitude coordinate."
+      - name: geolocation_city
+        description: "City associated with the coordinates."
+      - name: geolocation_state
+        description: "State associated with the coordinates."
+
+  - name: int_orders
+    description: "Intermediate order records enriched with customer identifiers and date fields."
+    columns:
+      - name: order_id
+        description: "Unique order identifier."
+        data_tests: [not_null, unique]
+      - name: customer_unique_id
+        description: "Stable customer identifier associated with the order."
+      - name: customer_id
+        description: "Customer record identifier associated with the order."
+        data_tests: [not_null]
+      - name: order_status
+        description: "Order lifecycle status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['created', 'approved', 'invoiced', 'processing', 'shipped', 'delivered', 'unavailable', 'canceled']
+      - name: order_purchase_date
+        description: "Date the order was purchased."
+        data_tests: [not_null]
+      - name: order_approved_date
+        description: "Date the order was approved."
+      - name: order_delivered_carrier_date
+        description: "Date the order was handed to the carrier."
+      - name: order_delivered_customer_date
+        description: "Date the order reached the customer."
+      - name: order_estimated_delivery_date
+        description: "Estimated delivery date."
+
+  - name: int_products
+    description: "Intermediate product records enriched with English category names."
+    columns:
+      - name: product_id
+        description: "Unique product identifier."
+        data_tests: [not_null, unique]
+      - name: product_category_name
+        description: "Original product category."
+      - name: product_category_name_english
+        description: "English product category translation."
+      - name: product_name_lenght
+        description: "Length of the product name."
+      - name: product_description_lenght
+        description: "Length of the product description."
+      - name: product_photos_qty
+        description: "Number of product photos."
+      - name: product_weight_g
+        description: "Product weight in grams."
+      - name: product_length_cm
+        description: "Product length in centimeters."
+      - name: product_height_cm
+        description: "Product height in centimeters."
+      - name: product_width_cm
+        description: "Product width in centimeters."
+  - name: int_order_review
+    description: >
+      Aggregates customer reviews at order level.
+      Calculates average review score, review counts,
+      and identifies the latest review for each order.
+
+    columns:
+      - name: order_id
+        description: "Identifier of the order associated with the reviews."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: latest_review_id
+        description: "Review ID selected as the latest review for the order."
+
+      - name: avg_review
+        description: "Average review score across all reviews for the order."
+
+      - name: latest_review_score
+        description: "Score belonging to the latest review."
+
+      - name: scored_reviews_count
+        description: "Number of reviews with a non-null review score."
+
+      - name: total_review_count
+        description: "Total number of review records associated with the order."
+        data_tests:
+          - not_null
+
+      - name: latest_review_answer_at
+        description: "Latest review answer timestamp for the order." 
+
+unit_tests:
+  - name: test_int_order_review_metrics
+    description: >
+      Validates review aggregation and latest review selection.
+
+    model: int_order_review
+
+    given:
+      - input: ref('stg_order_review')
+        rows:
+          - review_id: R1
+            order_id: O1
+            review_score: 5
+            review_creation_date: '2018-01-10'
+            review_answer_timestamp: '2018-01-11 10:00:00'
+
+          - review_id: R2
+            order_id: O1
+            review_score: 3
+            review_creation_date: '2018-01-15'
+            review_answer_timestamp: '2018-01-16 10:00:00'
+
+          - review_id: R3
+            order_id: O2
+            review_score: 4
+            review_creation_date: '2018-02-01'
+            review_answer_timestamp: '2018-02-02 10:00:00'
+
+    expect:
+      rows:
+        - order_id: O1
+          latest_review_id: R2
+          avg_review: 4.0
+          latest_review_score: 3
+          scored_reviews_count: 2
+          total_review_count: 2
+          latest_review_answer_at: '2018-01-16 10:00:00'
+
+        - order_id: O2
+          latest_review_id: R3
+          avg_review: 4.0
+          latest_review_score: 4
+          scored_reviews_count: 1
+          total_review_count: 1
+          latest_review_answer_at: '2018-02-02 10:00:00'
+    

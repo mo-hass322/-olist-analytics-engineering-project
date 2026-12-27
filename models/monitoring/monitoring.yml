@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: monitor_zero_payment_installments
+    description: >
+      Monitors payment records where the number of installments is zero.
+      These records are flagged as potential source data anomalies for
+      investigation without blocking the dbt build process.
+
+    columns:
+      - name: order_key
+        description: Warehouse key identifying the related order.
+
+      - name: payment_type_key
+        description: Foreign key identifying the payment method.
+
+      - name: payment_sequential
+        description: Sequential number identifying the payment record within an order.
+
+      - name: payment_installments
+        description: Number of installments recorded for the payment. Zero values are monitored as potential data anomalies.
+
+      - name: payment_value
+        description: Monetary value of the payment record.
+
+  - name: monitor_delivery_date_anomalies
+    description: >
+      Monitors delivery-related data quality issues in orders, including
+      missing delivery timestamps and inconsistent delivery chronology.
+      These anomalies are reported for investigation without blocking
+      the dbt build process.
+
+    columns:
+      - name: order_id
+        description: Business identifier of the order.
+
+      - name: order_status
+        description: Current status of the order.
+
+      - name: order_delivered_carrier_date
+        description: Timestamp when the order was handed over to the carrier.
+
+      - name: order_delivered_customer_date
+        description: Timestamp when the order was delivered to the customer.
+
+      - name: issue_type
+        description: >
+          Classification of the delivery-date anomaly, such as missing
+          carrier date, missing customer delivery date, both dates missing,
+          or customer delivery occurring before carrier handover.

@@ -1,0 +1,130 @@
+erDiagram
+  dim_customer ||--o{ dim_orders : "customer_key"
+  dim_customer ||--o{ sales_fact : "customer_key"
+  dim_customer ||--o{ review_fact : "customer_key"
+  dim_date ||--o{ dim_orders : "purchase_date_key"
+  dim_date |o--o{ dim_orders : "approved_date_key"
+  dim_date |o--o{ dim_orders : "delivered_carrier_date_key"
+  dim_date |o--o{ dim_orders : "delivered_customer_date_key"
+  dim_date |o--o{ dim_orders : "estimated_delivery_date_key"
+  dim_orders ||--o{ sales_fact : "order_key"
+  dim_orders ||--o{ payment_fact : "order_key"
+  dim_orders ||--o| review_fact : "order_key"
+  dim_orders ||--|| order_delivery_fact : "order_key"
+  dim_sellers ||--o{ sales_fact : "seller_key"
+  dim_products ||--o{ sales_fact : "product_key"
+  dim_payment_type ||--o{ payment_fact : "payment_type_key"
+  dim_customer {
+    int customer_key PK
+    string customer_id "business key"
+    string customer_unique_id "business key"
+    int customer_zip_code_prefix
+    string customer_city
+    string customer_state
+    decimal geolocation_lat
+    decimal geolocation_lng
+  }
+  dim_orders {
+    int order_key PK
+    int customer_key FK
+    string order_id "business key"
+    string customer_id "business key"
+    string customer_unique_id "business key"
+    string order_status
+    date order_purchase_date
+    date order_approved_date
+    date order_delivered_carrier_date
+    date order_delivered_customer_date
+    date order_estimated_delivery_date
+    int purchase_date_key FK
+    int approved_date_key FK
+    int delivered_carrier_date_key FK
+    int delivered_customer_date_key FK
+    int estimated_delivery_date_key FK
+  }
+  dim_products {
+    int product_key PK
+    string product_id "business key"
+    string product_category_name
+    string product_category_name_english
+    int product_name_lenght
+    int product_description_lenght
+    int product_photos_qty
+    decimal product_weight_g
+    decimal product_length_cm
+    decimal product_height_cm
+    decimal product_width_cm
+  }
+  dim_sellers {
+    int seller_key PK
+    string seller_id "business key"
+    int seller_zip_code_prefix
+    string seller_city
+    string seller_state
+    decimal geolocation_lat
+    decimal geolocation_lng
+  }
+  dim_date {
+    int date_key PK
+    date full_date
+    int year
+    int quarter
+    int month
+    string month_name
+    int day
+    string day_name
+    int day_of_week
+    int day_of_year
+    int week_of_year
+    boolean is_weekend
+    boolean is_weekday
+    string quarter_name
+    string year_month
+    string date_string
+    date first_day_of_month
+    date last_day_of_month
+  }
+  dim_payment_type {
+    int payment_type_key PK
+    string payment_type
+  }
+  sales_fact {
+    string sales_key PK
+    int order_key FK
+    int customer_key FK
+    int order_item_id
+    int seller_key FK
+    int product_key FK
+    date shipping_limit_date
+    decimal price
+    decimal freight_value
+    decimal total_item_order_value
+  }
+  payment_fact {
+    int order_key PK, FK
+    int payment_type_key FK
+    int payment_sequential PK
+    int payment_installments
+    decimal payment_value
+  }
+  review_fact {
+    int order_key PK, FK
+    string latest_review_id
+    int customer_key FK
+    decimal avg_review
+    int latest_review_score
+    int scored_reviews_count
+    int total_review_count
+    timestamp latest_review_answer_at
+  }
+  order_delivery_fact {
+    int order_key PK, FK
+    decimal preparation_days
+    decimal shipping_days
+    decimal total_delivery_days
+    decimal expected_delivery_days
+    decimal delivery_delay_days
+    boolean is_late
+    boolean is_early
+    boolean is_delivery_completed
+  }

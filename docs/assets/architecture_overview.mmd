@@ -1,0 +1,8 @@
+flowchart LR
+  CSV["Raw Olist tables<br/>8 sources"] --> STG["Staging<br/>type, clean, de-duplicate"]
+  SEED["Seed<br/>category translation"] --> INT
+  STG --> INT["Intermediate<br/>conform and aggregate"]
+  STG --> MART
+  INT --> MART["Marts<br/>6 dimensions, 4 facts"]
+  MART --> MON["Monitoring<br/>2 anomaly models"]
+  MART --> PBI["Power BI<br/>semantic model and report"]

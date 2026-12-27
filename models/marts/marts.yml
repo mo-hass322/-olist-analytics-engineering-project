@@ -1,0 +1,428 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: >
+      Customer dimension containing one record per source customer_id.
+      Multiple customer_id records may share the same customer_unique_id,
+      which represents the same real-world customer across multiple orders.
+      Each customer record is linked to its geographic location through
+      geolocation_key.
+
+    columns:
+      - name: customer_key
+        description: >
+          Surrogate primary key uniquely identifying each customer
+          record in the data warehouse.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: customer_id
+        description: >
+          Source-system customer identifier.
+          Defines the dimension grain: one row per customer_id.
+        data_tests:
+          - not_null
+          - unique
+
+      - name: customer_unique_id
+        description: >
+          Business-level customer identifier shared by multiple customer_id
+          records belonging to the same real-world customer.
+        data_tests:
+          - not_null      
+
+      - name: customer_zip_code_prefix
+        description: >
+          Five-digit ZIP code prefix associated with the customer's source record.
+
+      - name: customer_city
+        description: Customer city from the customer source dataset.
+      - name: customer_state
+        description: Brazilian state associated with the customer's location.
+      - name: geolocation_lat
+        description: "Average latitude associated with the customer ZIP code."
+
+      - name: geolocation_lng
+        description: "Average longitude associated with the customer ZIP code."
+
+  - name: dim_sellers
+    description: >
+      Seller dimension enriched with geographic coordinates.
+      Each record represents one seller. Geographic coordinates
+      are retrieved using the seller ZIP code prefix.
+
+    columns:
+      - name: seller_key
+        description: "Surrogate key uniquely identifying each seller."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: seller_id
+        description: "Original seller identifier."
+        data_tests:
+          - unique
+          - not_null
+
+      - name: seller_zip_code_prefix
+        description: "Seller ZIP code prefix used for geolocation matching."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_geolocation')
+                field: geolocation_zip_code_prefix
+              config:
+                severity: warn
+
+      - name: seller_city
+        description: "Seller city from the source data."
+
+      - name: seller_state
+        description: "Seller state from the source data."
+
+      - name: geolocation_lat
+        description: "Average latitude associated with the seller ZIP code."
+
+      - name: geolocation_lng
+        description: "Average longitude associated with the seller ZIP code."
+  - name: dim_date
+    description: "Calendar dimension used to analyze business events by date."
+    columns:
+      - name: date_key
+        description: "Integer surrogate key for the calendar date."
+        data_tests: [not_null, unique]
+      - name: full_date
+        description: "Actual calendar date."
+        data_tests: [not_null, unique]
+      - name: year
+        description: "Calendar year."
+        data_tests: [not_null]
+      - name: quarter
+        description: "Calendar quarter number."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+      - name: month
+        description: "Calendar month number."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+      - name: month_name
+        description: "Name of the calendar month."
+      - name: day
+        description: "Day number within the month."
+        data_tests: [not_null]
+      - name: day_name
+        description: "Name of the weekday."
+      - name: day_of_week
+        description: "Numeric weekday indicator."
+      - name: day_of_year
+        description: "Day number within the year."
+      - name: week_of_year
+        description: "Week number within the year."
+      - name: is_weekend
+        description: "True when the date falls on a weekend."
+        data_tests: [not_null]
+      - name: is_weekday
+        description: "True when the date falls on a weekday."
+        data_tests: [not_null]
+      - name: quarter_name
+        description: "Quarter label, such as Q1."
+      - name: year_month
+        description: "Year and month label."
+      - name: date_string
+        description: "Formatted date string."
+      - name: first_day_of_month
+        description: "First calendar date of the month."
+      - name: last_day_of_month
+        description: "Last calendar date of the month."   
+
+  - name: dim_orders
+    description: "Order dimension containing order attributes and date-dimension keys."
+    columns:
+      - name: order_key
+        description: "Surrogate key identifying the order dimension row."
+        data_tests: [not_null, unique]
+      - name: customer_key
+        description: "Foreign key to the customer dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: order_id
+        description: "Source order identifier."
+        data_tests: [not_null, unique]
+      - name: customer_id
+        description: "Source customer record identifier."
+      - name: customer_unique_id
+        description: "Stable customer identifier."
+      - name: order_status
+        description: "Order lifecycle status."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['created', 'approved', 'invoiced', 'processing', 'shipped', 'delivered', 'unavailable', 'canceled']
+      - name: order_purchase_date
+        description: "Date the order was placed."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: full_date
+      - name: order_approved_date
+        description: "Date the order was approved."
+      - name: order_delivered_carrier_date
+        description: "Date the order was handed to the carrier."
+      - name: order_delivered_customer_date
+        description: "Date the order was delivered to the customer."
+      - name: order_estimated_delivery_date
+        description: "Estimated delivery date."
+      - name: purchase_date_key
+        description: "Date key for the purchase date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: approved_date_key
+        description: "Date key for the approval date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: delivered_carrier_date_key
+        description: "Date key for the carrier handover date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: delivered_customer_date_key
+        description: "Date key for the customer delivery date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: estimated_delivery_date_key
+        description: "Date key for the estimated delivery date."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: dim_payment_type
+    description: "Payment-method dimension; retained as a separate model in the current database schema."
+    columns:
+      - name: payment_type_key
+        description: "Surrogate key identifying the payment method."
+        data_tests: [not_null, unique]
+      - name: payment_type
+        description: "Payment method name."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+  
+  - name: dim_products
+    description: "Product dimension enriched with English product category names."
+    columns:
+      - name: product_key
+        description: "Surrogate key identifying the product dimension row."
+        data_tests: [not_null, unique]
+      - name: product_id
+        description: "Source product identifier."
+        data_tests: [not_null, unique]
+      - name: product_category_name
+        description: "Original product category."
+      - name: product_category_name_english
+        description: "English product category translation."
+      - name: product_name_lenght
+        description: "Length of the product name."
+      - name: product_description_lenght
+        description: "Length of the product description."
+      - name: product_photos_qty
+        description: "Number of product photos."
+      - name: product_weight_g
+        description: "Product weight in grams."
+      - name: product_length_cm
+        description: "Product length in centimeters."
+      - name: product_height_cm
+        description: "Product height in centimeters."
+      - name: product_width_cm
+        description: "Product width in centimeters."  
+
+  - name: order_delivery_fact
+    description: "Order-level delivery performance fact; one row per order."
+    columns:
+      - name: order_key
+        description: "Order dimension key; also defines the expected fact grain."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_orders')
+                field: order_key
+      - name: preparation_days
+        description: "Elapsed days from purchase to carrier handover."
+      - name: shipping_days
+        description: "Elapsed days from carrier handover to customer delivery."
+      - name: total_delivery_days
+        description: "Elapsed days from purchase to customer delivery."
+      - name: expected_delivery_days
+        description: "Elapsed days from purchase to estimated delivery."
+      - name: delivery_delay_days
+        description: "Difference between actual and estimated delivery duration."
+      - name: is_late
+        description: "True when delivery occurred later than estimated."         
+      - name: is_early
+        description: "True when delivery occurred earlier than estimated."         
+      - name: is_delivery_completed
+        description: "True when the order has a customer delivery date."
+        data_tests: [not_null]
+
+  - name: payment_fact
+    description: "Payment fact; expected grain is one row per order and payment sequence."
+    columns:
+      - name: order_key
+        description: "Foreign key to the order dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_orders')
+                field: order_key
+      - name: payment_type_key
+        description: "Foreign key to the payment-method dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_payment_type')
+                field: payment_type_key
+      - name: payment_sequential
+        description: "Sequence number of the payment within the order."
+        data_tests: [not_null]
+      - name: payment_installments
+        description: "Number of installments for the payment."
+        data_tests: [not_null]          
+      - name: payment_value
+        description: "Monetary value of the payment."
+        data_tests: [not_null]
+
+  - name: review_fact
+    description: >
+      Order-level review fact containing aggregated review metrics
+      and details of the latest review. The grain is one row per order.
+
+    columns:
+      - name: order_key
+        description: "Foreign key identifying the order."
+        data_tests:
+          - not_null
+          - unique
+          - relationships:
+              arguments:
+                to: ref('dim_orders')
+                field: order_key
+
+      - name: latest_review_id
+        description: "Identifier of the latest review for the order."
+        data_tests:
+          - not_null
+
+      - name: customer_key
+        description: "Foreign key identifying the customer."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+
+      - name: avg_review
+        description: "Average review score across all reviews for the order."
+
+      - name: latest_review_score
+        description: "Score of the latest review."
+
+      - name: scored_reviews_count
+        description: "Number of reviews containing a valid score."
+        data_tests:
+          - not_null
+
+      - name: total_review_count
+        description: "Total number of reviews associated with the order."
+        data_tests:
+          - not_null
+
+      - name: latest_review_answer_at
+        description: "Latest review answer timestamp for the order."
+
+  - name: sales_fact
+    description: "Sales fact; expected grain is one row per order item."
+    columns:
+      - name: sales_key
+        description: "Surrogate identifier for the sales fact row."
+        data_tests: [not_null, unique]
+      - name: order_key
+        description: "Foreign key to the order dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_orders')
+                field: order_key
+      - name: customer_key
+        description: "Foreign key to the customer dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: order_item_id
+        description: "Sequential item number within the order."
+        data_tests: [not_null]
+      - name: seller_key
+        description: "Foreign key to the seller dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_key
+      - name: product_key
+        description: "Foreign key to the product dimension."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_key
+      - name: shipping_limit_date
+        description: "Date by which the seller should hand the item to the carrier."
+      - name: price
+        description: "Selling price of the order item."
+        data_tests: [not_null]
+      - name: freight_value
+        description: "Freight amount allocated to the order item."
+        data_tests: [not_null]
+      - name: total_item_order_value
+        description: "Total item value calculated as item price plus freight."
+        data_tests: [not_null]

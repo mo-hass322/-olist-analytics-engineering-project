@@ -1,0 +1,12 @@
+erDiagram
+  dim_customer ||--o{ dim_orders : "customer_key"
+  dim_customer ||--o{ sales_fact : "customer_key"
+  dim_customer ||--o{ review_fact : "customer_key"
+  dim_date ||--o{ dim_orders : "5 date roles"
+  dim_orders ||--o{ sales_fact : "order_key"
+  dim_orders ||--o{ payment_fact : "order_key"
+  dim_orders ||--o| review_fact : "order_key"
+  dim_orders ||--|| order_delivery_fact : "order_key"
+  dim_sellers ||--o{ sales_fact : "seller_key"
+  dim_products ||--o{ sales_fact : "product_key"
+  dim_payment_type ||--o{ payment_fact : "payment_type_key"
